@@ -2,41 +2,60 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lotus Link Builder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <style>
 :root{--bg:#0b1220;--surface:#111c30;--surface2:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#34d399;--accent-text:#052e22;--danger:#fb7185;--radius:14px}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
-header{position:sticky;top:0;background:var(--surface);padding:12px 16px;display:flex;gap:10px;align-items:center;z-index:5;border-bottom:1px solid rgba(255,255,255,.08)}
+*{box-sizing:border-box}html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#123b33 0%,var(--bg) 55%);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+header{position:sticky;top:0;background:rgba(17,28,48,.88);backdrop-filter:blur(10px);padding:10px 16px calc(10px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:6;border-bottom:1px solid rgba(255,255,255,.08)}
 header b{font-size:17px} .sp{flex:1}
-button{background:var(--surface2);color:var(--text);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;font-family:inherit}
+button{background:var(--surface2);color:var(--text);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700;cursor:pointer;font-family:inherit}
+button:active{transform:scale(.98)}
 button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent}
 button.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
-button.small{padding:5px 8px;font-size:12px}
-main{display:grid;grid-template-columns:1fr;gap:16px;padding:16px;max-width:1100px;margin:0 auto}
-@media(min-width:860px){main{grid-template-columns:1.2fr .8fr}}
-.card{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:16px}
+button.small{padding:6px 10px;min-height:38px;font-size:12px}
+main{display:grid;grid-template-columns:1fr;gap:16px;padding:16px;max-width:1280px;margin:0 auto;align-items:start}
+.card{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .card h3{margin:0 0 12px;font-size:15px}
 label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:700}
-input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:14px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px 10px;font-family:inherit;font-size:16px}
 textarea{min-height:70px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .blockitem{background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin:10px 0}
-.blockitem .head{display:flex;gap:8px;align-items:center}
-.drag{cursor:grab;color:var(--muted);font-size:18px}
+.blockitem .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.drag{cursor:grab;color:var(--muted);font-size:20px;padding:4px 2px}
 .tag{background:var(--surface2);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;text-transform:uppercase}
 .hidden-block{opacity:.45}
-.phone{width:min(360px,100%);margin:0 auto;border:2px solid var(--surface2);border-radius:28px;overflow:hidden;background:#030405;min-height:520px}
-.phone iframe{width:100%;height:520px;border:0;background:#030405}
+.phone{width:min(360px,100%);margin:0 auto;border:2px solid var(--surface2);border-radius:28px;overflow:hidden;background:#030405;box-shadow:0 12px 32px rgba(0,0,0,.4)}
+.phone iframe{width:100%;height:520px;border:0;background:#030405;display:block}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
 #lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
 #lock[hidden]{display:none}
 #lock .card{width:min(360px,100%);text-align:center}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-text);padding:10px 16px;border-radius:999px;font-weight:800;display:none;z-index:30}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-text);padding:10px 16px;border-radius:999px;font-weight:800;display:none;z-index:30;max-width:92vw;text-align:center}
 code{background:var(--bg);padding:2px 6px;border-radius:6px}
+/* Desktop: editor kiri, preview HP nempel kanan */
+@media(min-width:860px){
+  main{grid-template-columns:1.15fr .85fr}
+  aside{position:sticky;top:84px}
+  .phone iframe{height:560px}
+}
+/* Android/HP: preview nempel di atas (kecil), editor di bawahnya */
+@media(max-width:859px){
+  main{padding:12px;gap:12px}
+  header b{font-size:15px}
+  aside{order:-1;position:sticky;top:66px;z-index:4}
+  aside .card{padding:10px}
+  aside .card h3{margin-bottom:8px}
+  aside .muted{display:none}
+  .phone{width:min(320px,100%);border-radius:22px}
+  .phone iframe{height:300px}
+  .card{padding:14px}
+}
 </style>
 </head>
 <body>
@@ -51,7 +70,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.1 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.2 · Vanilla</span>
   <span class="sp"></span>
   <button id="btnImport" class="small">Impor JSON</button>
   <button id="btnExport" class="small">Ekspor JSON</button>
