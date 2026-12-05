@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.9 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v2.0 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -180,6 +180,11 @@ label,.muted,p,code{overflow-wrap:anywhere}
         <button id="btnQr" class="small">Tampilkan QR</button>
       </div>
       <p id="pubStatus" class="muted" style="margin-top:10px"></p>
+      <label>🔗 Link publik halaman ini (otomatis)</label>
+      <div class="row">
+        <a id="pubLink" href="#" target="_blank" rel="noopener" style="flex:1;color:var(--accent);font-weight:700;word-break:break-all">—</a>
+        <button id="btnCopyLink" class="small" type="button">Salin</button>
+      </div>
       <div id="qrBox" style="margin-top:12px;text-align:center"></div>
     </div>
   </section>
@@ -351,8 +356,11 @@ function preview(){
   const p=page(); if(!p)return;
   $("preview").srcdoc=RENDERER.replace("__PAGE__",JSON.stringify(p));
   const base=($("pubBase").value||"").replace(/\/?$/,"/");
-  $("pubUrl").textContent=base?base+"?p="+p.slug:"(isi URL publik dasar di panel Publish)";
+  const url=base?base+"?p="+p.slug:"";
+  $("pubUrl").textContent=url||"(isi URL publik dasar di panel Publish)";
+  const pl=$("pubLink"); if(pl){pl.textContent=url||"—";pl.href=url||"#";}
 }
+$("btnCopyLink").onclick=async()=>{const u=$("pubLink").href;if(!u||u.endsWith("#"))return toast("Link belum ada");try{await navigator.clipboard.writeText(u);toast("Link disalin ✓")}catch(e){toast(u)}};
 function detectIcon(url){
   const u=String(url||"").toLowerCase();
   if(u.includes("wa.me")||u.includes("whatsapp"))return "wa";
