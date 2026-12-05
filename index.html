@@ -36,6 +36,7 @@ input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1
 textarea{min-height:70px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .blockitem{background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin:10px 0}
+.itemrow{border:1px dashed rgba(255,255,255,.15);border-radius:10px;padding:10px;margin:8px 0}
 .blockitem .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .drag{cursor:grab;color:var(--muted);font-size:20px;padding:4px 2px}
 .tag{background:var(--surface2);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;text-transform:uppercase}
@@ -94,7 +95,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v2.4 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v2.5 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -232,7 +233,8 @@ function blankBlock(type){
   if(type==="video")return{...base,url:"https://youtube.com/watch?v=",title:""};
   if(type==="pricelist")return{...base,title:"Daftar Harga",items:[{name:"Layanan",desc:"",price:"Rp0"}]};
   if(type==="faq")return{...base,title:"FAQ",items:[{q:"Pertanyaan?",a:"Jawaban."}]};
-  if(type==="countdown")return{...base,title:"Promo berakhir",until:new Date(Date.now()+86400000).toISOString().slice(0,16)};
+  if(type==="countdown"){const d=new Date(Date.now()+86400000),p2=n=>String(n).padStart(2,"0");return{...base,title:"Promo berakhir",until:`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`};}
+
   if(type==="map")return{...base,query:"Lotus Garden Hotel Kediri"};
   if(type==="html")return{...base,html:"<p>HTML kustom</p>"};
   return base;
@@ -240,15 +242,26 @@ function blankBlock(type){
 function field(b,key,label,val,area){
   return `<label>${label}</label>${area?`<textarea data-bid="${b.id}" data-key="${key}">${val??""}</textarea>`:`<input data-bid="${b.id}" data-key="${key}" value="${String(val??"").replace(/"/g,"&quot;")}">`}`;
 }
+function itemRow(b,it,idx){
+  const del=`<button class="small danger" data-act="delItem" data-id="${b.id}" data-idx="${idx}" type="button" title="Hapus item">✕</button>`;
+  const inp=(key,label,val)=>`<label>${label}</label><input data-bid="${b.id}" data-idx="${idx}" data-ikey="${key}" value="${String(val??"").replace(/"/g,"&quot;")}">`;
+  if(b.type==="social"){const icons=["wa","ig","yt","tt","mail","phone","web","link"];const opts=icons.map(i=>`<option value="${i}" ${it.icon===i?"selected":""}>${i}</option>`).join("");
+    return `<div class="itemrow"><div class="row"><select data-bid="${b.id}" data-idx="${idx}" data-ikey="icon" style="flex:none;width:auto">${opts}</select><span style="flex:1"></span>${del}</div>${inp("label","Label",it.label)}${inp("url","URL",it.url)}</div>`;}
+  if(b.type==="pricelist")return `<div class="itemrow"><div class="row"><span class="muted" style="flex:1">Item ${idx+1}</span>${del}</div>${inp("name","Nama",it.name)}${inp("desc","Keterangan",it.desc)}${inp("price","Harga",it.price)}</div>`;
+  return `<div class="itemrow"><div class="row"><span class="muted" style="flex:1">Item ${idx+1}</span>${del}</div>${inp("q","Pertanyaan",it.q)}<label>Jawaban</label><textarea data-bid="${b.id}" data-idx="${idx}" data-ikey="a">${it.a??""}</textarea></div>`;
+}
 function blockFields(b){
   if(b.type==="link"){const icons=["chart","report","hotel","revenue","link","wa","ig","yt","tt","mail","phone","web","file","star","pin"];const opts=icons.map(i=>`<option value="${i}" ${b.icon===i?"selected":""}>${i}</option>`).join("");return field(b,"title","Judul",b.title)+field(b,"subtitle","Subjudul",b.subtitle)+field(b,"url","URL",b.url)+`<label>Ikon</label><select data-bid="${b.id}" data-key="icon">${opts}</select>`+`<label><input type="checkbox" data-bid="${b.id}" data-key="accent" ${b.accent?"checked":""} style="width:auto"> Tombol aksen (hijau)</label>`;}
   if(b.type==="text"||b.type==="heading")return field(b,"text","Teks",b.text,true);
   if(b.type==="image")return field(b,"url","URL gambar",b.url)+`<label>…atau upload gambar</label><input type="file" accept="image/*" data-upload="${b.id}">`+field(b,"alt","Alt",b.alt);
   if(b.type==="video")return field(b,"url","URL YouTube",b.url)+field(b,"title","Judul (opsional)",b.title);
   if(b.type==="map")return field(b,"query","Cari tempat",b.query);
-  if(b.type==="countdown")return field(b,"title","Judul",b.title)+field(b,"until","Sampai (YYYY-MM-DDTHH:MM)",b.until);
+  if(b.type==="countdown")return field(b,"title","Judul",b.title)+`<label>Sampai (tanggal & jam)</label><input type="datetime-local" data-bid="${b.id}" data-key="until" value="${b.until||""}">`;
   if(b.type==="html")return field(b,"html","HTML",b.html,true);
-  if(b.type==="social"||b.type==="pricelist"||b.type==="faq")return `<label>Items (JSON)</label><textarea data-bid="${b.id}" data-key="itemsJson">${JSON.stringify(b.items||[],null,1)}</textarea>`+(b.type!=="social"?field(b,"title","Judul seksi",b.title):"");
+  if(b.type==="social"||b.type==="pricelist"||b.type==="faq"){
+    const rows=(b.items||[]).map((it,idx)=>itemRow(b,it,idx)).join("");
+    return (b.type!=="social"?field(b,"title","Judul seksi",b.title):"")+`<div class="itemrows">${rows||'<p class="muted">Belum ada item.</p>'}</div><button class="small" data-act="addItem" data-id="${b.id}" type="button">+ Tambah item</button>`;
+  }
   return `<p class="muted">Tidak ada pengaturan.</p>`;
 }
 function render(){
@@ -276,7 +289,8 @@ function bindBlockInputs(){
     el.onchange=el.oninput=()=>{
       const b=page().blocks.find(x=>x.id===el.dataset.bid); if(!b)return;
       const k=el.dataset.key;
-      if(k==="itemsJson"){try{b.items=JSON.parse(el.value)}catch(e){} }
+      if(el.dataset.ikey!==undefined){const idx=+el.dataset.idx;b.items=b.items||[];if(b.items[idx])b.items[idx][el.dataset.ikey]=el.value;}
+      else if(k==="itemsJson"){try{b.items=JSON.parse(el.value)}catch(e){} }
       else if(k==="accent")b.accent=el.checked;
       else if(k==="schedFrom"||k==="schedTo"){b.schedule=b.schedule||{};b.schedule[k==="schedFrom"?"from":"to"]=el.value||null;if(!b.schedule.from&&!b.schedule.to)b.schedule=null;}
       else b[k]=el.value;
@@ -288,6 +302,8 @@ function bindBlockInputs(){
     if(btn.dataset.act==="del")p.blocks.splice(i,1);
     if(btn.dataset.act==="dup"){const c=structuredClone(p.blocks[i]);c.id=uid();p.blocks.splice(i+1,0,c);}
     if(btn.dataset.act==="toggle")p.blocks[i].visible=p.blocks[i].visible===false?true:false;
+    if(btn.dataset.act==="addItem"){const b=p.blocks[i];b.items=b.items||[];b.items.push(b.type==="social"?{icon:"wa",label:"WhatsApp",url:"https://wa.me/"}:b.type==="pricelist"?{name:"Layanan",desc:"",price:"Rp0"}:{q:"Pertanyaan?",a:"Jawaban."});}
+    if(btn.dataset.act==="delItem"){const b=p.blocks[i];if(b.items)b.items.splice(+btn.dataset.idx,1);}
     save(); render();
   });
   if(window.Sortable) Sortable.create($("blockList"),{handle:".drag",animation:150,onEnd:e=>{
@@ -356,7 +372,7 @@ $("btnGhPublish").onclick=async()=>{
     }
   }catch(e){st.textContent="❌ Publish gagal: "+(e&&e.message?e.message:"koneksi bermasalah")+". Cek Owner/Repo & internet, lalu coba lagi.";}
 };
-const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.av{width:84px;height:84px;border-radius:50%;object-fit:cover}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.btn.acc{background:#34d399;color:#052e22}.muted{color:#94a3b8}.ft{text-align:center;color:#94a3b8;font-size:12px;margin-top:24px}img.blk{width:100%;border-radius:14px}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;const IC={chart:"📊",report:"📋",hotel:"🏨",revenue:"💰",link:"🔗",wa:"💬",ig:"📸",yt:"▶️",tt:"🎵",mail:"✉️",phone:"📞",web:"🌐",file:"📄",star:"⭐",pin:"📍"};const av=PAGE.header.avatar?'<img class="av" src="'+PAGE.header.avatar+'">':"";document.getElementById("a").innerHTML='<div class="h">'+av+'<h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn'+(b.accent?" acc":"")+'" href="'+b.url+'">'+(IC[b.icon]||"🔗")+" "+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':b.type==="image"?'<img class="blk" src="'+b.url+'">':"").join("")+(PAGE.showFooter===false?"":'<div class="ft">'+(PAGE.footer||"")+'</div>');<\/script></body></html>`;
+const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.av{width:84px;height:84px;border-radius:50%;object-fit:cover}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.btn.acc{background:#34d399;color:#052e22}.muted{color:#94a3b8}.ft{text-align:center;color:#94a3b8;font-size:12px;margin-top:24px}img.blk{width:100%;border-radius:14px}hr{border:0;border-top:1px solid #334155;margin:16px 0}.soc{display:flex;gap:8px;justify-content:center;margin:10px 0}.soc a{width:42px;height:42px;border-radius:50%;background:#111c30;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px}iframe{width:100%;height:220px;border:0;border-radius:12px}.vid{aspect-ratio:16/9;height:auto}.pr{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px dashed #334155}.pr b{color:#34d399}details{background:#111c30;border-radius:12px;padding:10px 12px;margin:8px 0}summary{font-weight:700}.cd{text-align:center;background:#111c30;border-radius:12px;padding:12px}.cd b{color:#34d399;font-size:18px}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;const IC={chart:"📊",report:"📋",hotel:"🏨",revenue:"💰",link:"🔗",wa:"💬",ig:"📸",yt:"▶️",tt:"🎵",mail:"✉️",phone:"📞",web:"🌐",file:"📄",star:"⭐",pin:"📍"};function yt(u){const m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);return m?m[1]:""}function rb(b){switch(b.type){case "link":return '<a class="btn'+(b.accent?" acc":"")+'" href="'+b.url+'" target="_blank">'+(IC[b.icon]||"🔗")+" "+b.title+(b.subtitle?'<div class="muted" style="font-weight:400;font-size:12px">'+b.subtitle+"</div>":"")+"</a>";case "text":return "<p>"+b.text+"</p>";case "heading":return "<h3>"+b.text+"</h3>";case "separator":return "<hr>";case "social":return '<div class="soc">'+(b.items||[]).map(i=>'<a href="'+i.url+'" target="_blank" title="'+(i.label||"")+'">'+(IC[i.icon]||"🔗")+"</a>").join("")+"</div>";case "image":return '<img class="blk" src="'+b.url+'" alt="'+(b.alt||"")+'">';case "video":{const id=yt(b.url);return id?'<iframe class="vid" src="https://www.youtube-nocookie.com/embed/'+id+'" allowfullscreen></iframe>':'<a class="btn" href="'+b.url+'" target="_blank">▶️ '+(b.title||"Tonton video")+"</a>"}case "pricelist":return (b.title?"<h3>"+b.title+"</h3>":"")+(b.items||[]).map(i=>'<div class="pr"><span>'+i.name+(i.desc?'<div class="muted" style="font-size:12px">'+i.desc+"</div>":"")+"</span><b>"+i.price+"</b></div>").join("");case "faq":return (b.title?"<h3>"+b.title+"</h3>":"")+(b.items||[]).map(i=>"<details><summary>"+i.q+"</summary><p class=muted>"+i.a+"</p></details>").join("");case "countdown":return '<div class="cd">'+(b.title||"Hitung mundur")+'<br><b>⏳ '+String(b.until||"").replace("T"," ")+"</b></div>";case "map":return '<iframe src="https://www.google.com/maps?q='+encodeURIComponent(b.query||"")+'&output=embed" loading="lazy"></iframe><a class="btn" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(b.query||"")+'" target="_blank">📍 Buka di Google Maps</a>';case "html":return b.html||"";default:return ""}}const av=PAGE.header.avatar?'<img class="av" src="'+PAGE.header.avatar+'">':"";document.getElementById("a").innerHTML='<div class="h">'+av+"<h2>"+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+"</p></div>"+PAGE.blocks.filter(b=>b.visible!==false).map(rb).join("")+(PAGE.showFooter===false?"":'<div class="ft">'+(PAGE.footer||"")+"</div>");<\/script></body></html>`;
 function normalizePubBase(){
   let b=($("pubBase").value||"").trim().replace(/([^:])\/{2,}$/,"$1/");
   const repo=normalizeRepo($("ghRepo").value||"");
