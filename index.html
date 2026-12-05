@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.6 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.7 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -169,12 +169,12 @@ label,.muted,p,code{overflow-wrap:anywhere}
 
     <div class="card" style="margin-top:16px">
       <h3>Publish ke GitHub</h3>
-      <p class="muted">Cara aman: <b>Ekspor JSON</b> lalu upload file <code>pages/&lt;slug&gt;.json</code> ke repo <code>taplink-pages</code> lewat GHDev/Muse. Cara otomatis (opsional): isi PAT fine-grained (izin Contents write untuk repo itu saja). Token hanya disimpan di browser ini, tidak dikirim ke mana pun selain api.github.com.</p>
-      <label>Owner / Repo (contoh: kangd14n86/taplink-pages)</label>
-      <input id="ghRepo" placeholder="kangd14n86/taplink-pages">
+      <p class="muted">Cara aman: <b>Ekspor JSON</b> lalu upload file <code>pages/&lt;slug&gt;.json</code> ke repo <code>Landinglink-pages</code> lewat GHDev/Muse. Cara otomatis (opsional): isi PAT fine-grained (izin Contents write untuk repo itu saja). Token hanya disimpan di browser ini, tidak dikirim ke mana pun selain api.github.com.</p>
+      <label>Owner / Repo</label>
+      <input id="ghRepo" placeholder="kangd14n86/Landinglink-pages">
       <label>Branch</label><input id="ghBranch" value="main">
       <label>GitHub PAT (opsional)</label><input id="ghToken" type="password" placeholder="github_pat_…">
-      <label>URL publik dasar (untuk QR)</label><input id="pubBase" placeholder="https://kangd14n86.github.io/taplink-pages/">
+      <label>URL publik dasar (untuk QR)</label><input id="pubBase" placeholder="https://kangd14n86.github.io/Landinglink-pages/">
       <div class="row" style="margin-top:12px">
         <button id="btnGhPublish" class="primary small">Publish via GitHub API</button>
         <button id="btnQr" class="small">Tampilkan QR</button>
