@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.8 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.9 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -317,11 +317,21 @@ $("btnQr").onclick=()=>{
   const base=($("pubBase").value||"").replace(/\/?$/,"/"); const url=base?base+"?p="+page().slug:location.href;
   $("qrBox").innerHTML=`<img alt="QR" width="180" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(url)}"><div class="muted">${url}</div>`;
 };
+function normalizeRepo(v){
+  let s=String(v||"").trim();
+  s=s.replace(/^https?:\/\/(www\.)?github\.com\//i,"");
+  const m=s.match(/^https?:\/\/([\w-]+)\.github\.io\/([\w.-]+)/i);
+  if(m)return m[1]+"/"+m[2].replace(/\.git$/i,"");
+  s=s.replace(/\/+$/,"").replace(/\.git$/i,"");
+  return s;
+}
 $("btnGhPublish").onclick=async()=>{
-  syncMeta(); const token=$("ghToken").value.trim(), repo=state.gh.repo, branch=state.gh.branch, p=page();
+  syncMeta(); const token=$("ghToken").value.trim(), branch=state.gh.branch, p=page();
+  const repo=normalizeRepo(state.gh.repo);
+  if(repo!==state.gh.repo){state.gh.repo=repo;$("ghRepo").value=repo;save();}
   const st=$("pubStatus");
   if(!token){st.textContent="❌ PAT belum diisi. Isi kolom GitHub PAT dulu (token dari GitHub → Settings → Developer settings → Fine-grained tokens).";return toast("Isi PAT dulu");}
-  if(!repo.includes("/")){st.textContent="❌ Owner/Repo belum benar. Contoh: kangd14n86/Landinglink-pages";return toast("Isi repo dulu");}
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){st.textContent="❌ Owner/Repo belum benar (isi: "+repo+"). Formatnya: kangd14n86/Landinglink-pages — bukan alamat web.";return toast("Isi repo dulu");}
   st.textContent="⏳ Sedang publish ke "+repo+" …";
   try{
     const path=`pages/${p.slug}.json`, api=`https://api.github.com/repos/${repo}/contents/${path}`;
@@ -334,9 +344,9 @@ $("btnGhPublish").onclick=async()=>{
       const hint=res.status===401?"Token salah/kadaluarsa — buat token baru.":res.status===403?"Token tidak punya izin Contents write untuk repo ini — cek izin token.":res.status===404?"Repo/branch tidak ketemu — cek nama repo & branch.":"Coba lagi, atau pakai Ekspor JSON.";
       st.textContent=`❌ Publish gagal (HTTP ${res.status}). ${hint}`; toast("Publish gagal: "+res.status);
     }
-  }catch(e){st.textContent="❌ Publish gagal: koneksi bermasalah. Cek internet lalu coba lagi.";}
+  }catch(e){st.textContent="❌ Publish gagal: "+(e&&e.message?e.message:"koneksi bermasalah")+". Cek Owner/Repo & internet, lalu coba lagi.";}
 };
-const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.muted{color:#94a3b8}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;document.getElementById("a").innerHTML='<div class="h"><h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn" href="'+b.url+'">'+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':"").join("");<\/script></body></html>`;
+const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.av{width:84px;height:84px;border-radius:50%;object-fit:cover}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.btn.acc{background:#34d399;color:#052e22}.muted{color:#94a3b8}.ft{text-align:center;color:#94a3b8;font-size:12px;margin-top:24px}img.blk{width:100%;border-radius:14px}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;const IC={chart:"📊",report:"📋",hotel:"🏨",revenue:"💰",link:"🔗",wa:"💬",ig:"📸",yt:"▶️",tt:"🎵",mail:"✉️",phone:"📞",web:"🌐",file:"📄",star:"⭐",pin:"📍"};const av=PAGE.header.avatar?'<img class="av" src="'+PAGE.header.avatar+'">':"";document.getElementById("a").innerHTML='<div class="h">'+av+'<h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn'+(b.accent?" acc":"")+'" href="'+b.url+'">'+(IC[b.icon]||"🔗")+" "+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':b.type==="image"?'<img class="blk" src="'+b.url+'">':"").join("")+(PAGE.showFooter===false?"":'<div class="ft">'+(PAGE.footer||"")+'</div>');<\/script></body></html>`;
 function preview(){
   const p=page(); if(!p)return;
   $("preview").srcdoc=RENDERER.replace("__PAGE__",JSON.stringify(p));
