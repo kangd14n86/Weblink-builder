@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.7 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.8 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -179,6 +179,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
         <button id="btnGhPublish" class="primary small">Publish via GitHub API</button>
         <button id="btnQr" class="small">Tampilkan QR</button>
       </div>
+      <p id="pubStatus" class="muted" style="margin-top:10px"></p>
       <div id="qrBox" style="margin-top:12px;text-align:center"></div>
     </div>
   </section>
@@ -249,7 +250,7 @@ function render(){
   $("fTheme").value=p.theme?.id||"lotus-dark";$("fEffect").value=p.theme?.effect||"";$("fFooter").value=p.footer||"";
   $("fFooterUrl").value=p.footerUrl||"";$("fFooterShow").checked=p.showFooter!==false;
   const th=$("avatarThumb"); if(p.header?.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
-  $("ghRepo").value=state.gh.repo||"";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"";
+  $("ghRepo").value=state.gh.repo||"kangd14n86/Landinglink-pages";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"https://kangd14n86.github.io/Landinglink-pages/";
   $("blockList").innerHTML=p.blocks.map(b=>`
     <div class="blockitem ${b.visible===false?"hidden-block":""}" data-id="${b.id}">
       <div class="head"><span class="drag">⠿</span><span class="tag">${b.type}</span><span class="sp" style="flex:1"></span>
@@ -308,20 +309,32 @@ $("btnExport").onclick=()=>{
 };
 $("btnImport").onclick=()=>$("fileImport").click();
 $("fileImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());state.pages[p.slug]=p;state.current=p.slug;save();render();toast("Impor berhasil")}catch(err){toast("JSON tidak valid")}};
-$("btnPublish").onclick=()=>{syncMeta();$("btnExport").click();toast("File JSON siap diupload ke repo taplink-pages/pages/")};
+$("btnPublish").onclick=()=>{
+  if($("ghToken").value.trim()){ $("btnGhPublish").click(); }
+  else { document.getElementById("btnGhPublish").scrollIntoView({behavior:"smooth",block:"center"}); toast("Isi PAT di panel Publish, atau pakai Ekspor JSON"); }
+};
 $("btnQr").onclick=()=>{
   const base=($("pubBase").value||"").replace(/\/?$/,"/"); const url=base?base+"?p="+page().slug:location.href;
   $("qrBox").innerHTML=`<img alt="QR" width="180" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(url)}"><div class="muted">${url}</div>`;
 };
 $("btnGhPublish").onclick=async()=>{
   syncMeta(); const token=$("ghToken").value.trim(), repo=state.gh.repo, branch=state.gh.branch, p=page();
-  if(!token||!repo.includes("/"))return toast("Isi repo + PAT dulu");
-  const path=`pages/${p.slug}.json`, api=`https://api.github.com/repos/${repo}/contents/${path}`;
-  const headers={Authorization:"Bearer "+token,Accept:"application/vnd.github+json"};
-  let sha; const cur=await fetch(api+"?ref="+branch,{headers}); if(cur.ok)sha=(await cur.json()).sha;
-  const content=btoa(unescape(encodeURIComponent(JSON.stringify(p,null,2))));
-  const res=await fetch(api,{method:"PUT",headers,body:JSON.stringify({message:"publish "+p.slug,content,branch,...(sha?{sha}:{})})});
-  toast(res.ok?"Publish berhasil ✓":"Publish gagal: "+res.status);
+  const st=$("pubStatus");
+  if(!token){st.textContent="❌ PAT belum diisi. Isi kolom GitHub PAT dulu (token dari GitHub → Settings → Developer settings → Fine-grained tokens).";return toast("Isi PAT dulu");}
+  if(!repo.includes("/")){st.textContent="❌ Owner/Repo belum benar. Contoh: kangd14n86/Landinglink-pages";return toast("Isi repo dulu");}
+  st.textContent="⏳ Sedang publish ke "+repo+" …";
+  try{
+    const path=`pages/${p.slug}.json`, api=`https://api.github.com/repos/${repo}/contents/${path}`;
+    const headers={Authorization:"Bearer "+token,Accept:"application/vnd.github+json"};
+    let sha; const cur=await fetch(api+"?ref="+branch,{headers}); if(cur.ok)sha=(await cur.json()).sha;
+    const content=btoa(unescape(encodeURIComponent(JSON.stringify(p,null,2))));
+    const res=await fetch(api,{method:"PUT",headers,body:JSON.stringify({message:"publish "+p.slug,content,branch,...(sha?{sha}:{})})});
+    if(res.ok){st.textContent="✅ Publish berhasil! Halaman publik berubah dalam ±30 detik.";toast("Publish berhasil ✓");}
+    else{
+      const hint=res.status===401?"Token salah/kadaluarsa — buat token baru.":res.status===403?"Token tidak punya izin Contents write untuk repo ini — cek izin token.":res.status===404?"Repo/branch tidak ketemu — cek nama repo & branch.":"Coba lagi, atau pakai Ekspor JSON.";
+      st.textContent=`❌ Publish gagal (HTTP ${res.status}). ${hint}`; toast("Publish gagal: "+res.status);
+    }
+  }catch(e){st.textContent="❌ Publish gagal: koneksi bermasalah. Cek internet lalu coba lagi.";}
 };
 const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.muted{color:#94a3b8}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;document.getElementById("a").innerHTML='<div class="h"><h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn" href="'+b.url+'">'+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':"").join("");<\/script></body></html>`;
 function preview(){
