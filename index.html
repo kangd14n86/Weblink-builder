@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v2.0 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v2.1 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -319,7 +319,7 @@ $("btnPublish").onclick=()=>{
   else { document.getElementById("btnGhPublish").scrollIntoView({behavior:"smooth",block:"center"}); toast("Isi PAT di panel Publish, atau pakai Ekspor JSON"); }
 };
 $("btnQr").onclick=()=>{
-  const base=($("pubBase").value||"").replace(/\/?$/,"/"); const url=base?base+"?p="+page().slug:location.href;
+  const base=normalizePubBase(); const url=base?base+"?p="+page().slug:location.href;
   $("qrBox").innerHTML=`<img alt="QR" width="180" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(url)}"><div class="muted">${url}</div>`;
 };
 function normalizeRepo(v){
@@ -352,10 +352,19 @@ $("btnGhPublish").onclick=async()=>{
   }catch(e){st.textContent="❌ Publish gagal: "+(e&&e.message?e.message:"koneksi bermasalah")+". Cek Owner/Repo & internet, lalu coba lagi.";}
 };
 const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.av{width:84px;height:84px;border-radius:50%;object-fit:cover}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.btn.acc{background:#34d399;color:#052e22}.muted{color:#94a3b8}.ft{text-align:center;color:#94a3b8;font-size:12px;margin-top:24px}img.blk{width:100%;border-radius:14px}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;const IC={chart:"📊",report:"📋",hotel:"🏨",revenue:"💰",link:"🔗",wa:"💬",ig:"📸",yt:"▶️",tt:"🎵",mail:"✉️",phone:"📞",web:"🌐",file:"📄",star:"⭐",pin:"📍"};const av=PAGE.header.avatar?'<img class="av" src="'+PAGE.header.avatar+'">':"";document.getElementById("a").innerHTML='<div class="h">'+av+'<h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn'+(b.accent?" acc":"")+'" href="'+b.url+'">'+(IC[b.icon]||"🔗")+" "+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':b.type==="image"?'<img class="blk" src="'+b.url+'">':"").join("")+(PAGE.showFooter===false?"":'<div class="ft">'+(PAGE.footer||"")+'</div>');<\/script></body></html>`;
+function normalizePubBase(){
+  let b=($("pubBase").value||"").trim();
+  const repo=normalizeRepo($("ghRepo").value||"");
+  if(/^https?:\/\/[\w-]+\.github\.io\/?$/i.test(b)&&/^[\w.-]+\/[\w.-]+$/.test(repo)){
+    const [o,r]=repo.split("/"); b=`https://${o}.github.io/${r}/`;
+    $("pubBase").value=b; state.gh.pubBase=b; save();
+  }
+  return b.replace(/\/?$/,"/");
+}
 function preview(){
   const p=page(); if(!p)return;
   $("preview").srcdoc=RENDERER.replace("__PAGE__",JSON.stringify(p));
-  const base=($("pubBase").value||"").replace(/\/?$/,"/");
+  const base=normalizePubBase();
   const url=base?base+"?p="+p.slug:"";
   $("pubUrl").textContent=url||"(isi URL publik dasar di panel Publish)";
   const pl=$("pubLink"); if(pl){pl.textContent=url||"—";pl.href=url||"#";}
