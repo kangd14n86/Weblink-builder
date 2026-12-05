@@ -94,10 +94,11 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v2.2 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v2.3 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
+  <button id="btnLock" class="small" title="Kunci builder (minta PIN lagi)">🔒</button>
   <button id="btnImport" class="small">Impor JSON</button>
   <button id="btnExport" class="small">Ekspor JSON</button>
   <button id="btnPublish" class="small primary">Publish</button>
@@ -203,7 +204,9 @@ label,.muted,p,code{overflow-wrap:anywhere}
 <script>
 "use strict";
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-const LS_KEY="lotuslink-builder-v1", LS_PIN="lotuslink-pin-hash";
+const LS_KEY="lotuslink-builder-v1", LS_PIN="lotuslink-pin-hash", LS_SESS="lotuslink-session-v1";
+function sessionValid(){return (+localStorage.getItem(LS_SESS)||0)>Date.now();}
+function startSession(){localStorage.setItem(LS_SESS,Date.now()+7*24*3600*1000);}
 const $=id=>document.getElementById(id);
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
 async function sha256(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
@@ -330,6 +333,8 @@ function normalizeRepo(v){
   s=s.replace(/\/+$/,"").replace(/\.git$/i,"");
   return s;
 }
+/* simpan field Publish (termasuk token) setiap kali diketik, agar tidak hilang saat refresh */
+["ghRepo","ghBranch","ghToken","pubBase"].forEach(id=>{const el=$(id); if(el) el.addEventListener("input",()=>{state.gh={repo:$("ghRepo").value,branch:$("ghBranch").value,token:$("ghToken").value,pubBase:$("pubBase").value}; save();});});
 $("btnGhPublish").onclick=async()=>{
   syncMeta(); const token=$("ghToken").value.trim(), branch=state.gh.branch, p=page();
   const repo=normalizeRepo(state.gh.repo);
@@ -418,17 +423,19 @@ $("tabPreview").onclick=()=>setView("preview");
 setView("editor");
 async function initLock(){
   const saved=localStorage.getItem(LS_PIN);
+  if(saved&&sessionValid()){ $("lock").hidden=true; render(); return; }
   $("lock").hidden=false;
   $("lockMsg").textContent=saved?"Masukkan PIN builder.":"Pertama kali: buat PIN builder (min. 4 angka). PIN disimpan sebagai hash di browser ini saja.";
   $("pinBtn").onclick=async()=>{
     const pin=$("pinInput").value.trim(); if(pin.length<4)return toast("PIN min. 4 angka");
     const h=await sha256(pin);
-    if(!saved){localStorage.setItem(LS_PIN,h);$("lock").hidden=true;render();toast("PIN dibuat ✓")}
-    else if(h===saved){$("lock").hidden=true;render()}
+    if(!saved){localStorage.setItem(LS_PIN,h);startSession();$("lock").hidden=true;render();toast("PIN dibuat ✓")}
+    else if(h===saved){startSession();$("lock").hidden=true;render()}
     else toast("PIN salah");
   };
   $("pinInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinBtn").click()});
 }
+$("btnLock").onclick=()=>{localStorage.removeItem(LS_SESS);$("pinInput").value="";initLock();};
 initLock();
 </script>
 </body>
