@@ -35,7 +35,18 @@ label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-wei
 input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px 10px;font-family:inherit;font-size:16px}
 textarea{min-height:70px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.blockitem{background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin:10px 0}
+.blockitem{background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin:10px 0;position:relative}
+.bmenu{position:absolute;right:10px;top:48px;background:var(--surface2);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.bmenu[hidden]{display:none}
+.bsum{font-size:13px;color:var(--muted)}
+.foldind{color:var(--muted);font-size:12px}
+details.sect{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;margin:10px 0}
+details.sect summary{font-weight:700;cursor:pointer;padding:2px 0}
+body.compact .card{padding:12px}
+body.compact .blockitem{padding:8px 10px;margin:6px 0}
+body.compact .blockitem label{margin:5px 0 2px;font-size:11px}
+body.compact input,body.compact select,body.compact textarea{padding:7px 9px;font-size:15px}
+body.compact .itemrow{padding:7px;margin:5px 0}
 .itemrow{border:1px dashed rgba(255,255,255,.15);border-radius:10px;padding:10px;margin:8px 0}
 .addgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .addbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;font-size:20px;background:var(--surface2);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:var(--text);cursor:pointer}
@@ -100,7 +111,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v3.2 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v3.3 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -119,7 +130,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
         <button id="btnNewPage" class="small">+ Halaman</button>
         <button id="btnDelPage" class="small danger">Hapus</button>
       </div>
-      <label>Slug (nama file, huruf kecil & strip)</label>
+      <details class="sect" open><summary>Profil</summary><label>Slug (nama file, huruf kecil & strip)</label>
       <input id="fSlug">
       <label>Judul halaman (tab browser)</label>
       <input id="fTitle">
@@ -134,8 +145,8 @@ label,.muted,p,code{overflow-wrap:anywhere}
         <input id="avatarFile" type="file" accept="image/*" hidden>
       </div>
       <input id="fAvatar" placeholder="URL logo (atau upload)" style="margin-top:8px">
-      <p class="muted">Upload dikecilkan maks. 256px, tersimpan di JSON.</p>
-      <label>Tema</label>
+      <p class="muted">Upload dikecilkan maks. 256px, tersimpan di JSON.</p></details>
+      <details class="sect"><summary>Tampilan</summary><label>Tema</label>
       <select id="fTheme">
         <option value="lotus-dark-teal">Lotus Dark Teal (efek hujan)</option>
         <option value="lotus-dark">Lotus Dark</option>
@@ -163,8 +174,8 @@ label,.muted,p,code{overflow-wrap:anywhere}
         <option value="promo-ceria">🎉 Promo Ceria</option>
         <option value="neon-amoled">🌌 Neon AMOLED</option>
         <option value="minimal-putih">⚪ Minimal Putih</option>
-      </select><button id="btnTemplate" class="small primary" type="button">Pakai template</button></div>
-      <label>Footer (teks bawah halaman)</label>
+      </select><button id="btnTemplate" class="small primary" type="button">Pakai template</button></div></details>
+      <details class="sect"><summary>Footer & Pixel</summary><label>Footer (teks bawah halaman)</label>
       <input id="fFooter">
       <label>Link footer (opsional, footer jadi bisa diklik)</label>
       <input id="fFooterUrl" placeholder="https://…">
@@ -174,7 +185,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
       <label>TikTok Pixel ID (opsional)</label>
       <input id="fTiktokPixel" placeholder="CXXXXXXXXXXXXXXXXXXX">
       <label>Google Analytics ID (opsional)</label>
-      <input id="fGaId" placeholder="G-XXXXXXXXXX">
+      <input id="fGaId" placeholder="G-XXXXXXXXXX"></details>
     </div>
 
     <div class="card" style="margin-top:16px">
@@ -215,6 +226,12 @@ label,.muted,p,code{overflow-wrap:anywhere}
           <button class="addbtn" data-addtype="pagelink">📄<span>Tautan Halaman</span></button>
           <button class="addbtn" data-addtype="html">💻<span>HTML Kustom</span></button>
         </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="btnOpenAll" class="small">Buka semua</button>
+        <button id="btnCloseAll" class="small">Tutup semua</button>
+        <span style="flex:1"></span>
+        <button id="btnCompact" class="small">Mode ringkas: OFF</button>
       </div>
       <div id="blockList"></div>
     </div>
@@ -327,6 +344,28 @@ function blockFields(b){
   }
   return `<p class="muted">Tidak ada pengaturan.</p>`;
 }
+const openBlocks=new Set();
+function escH(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function blockSummary(b){
+  const t=v=>escH(String(v||"").slice(0,34));
+  switch(b.type){
+    case "link": return t(b.title);
+    case "text": case "heading": return t(b.text);
+    case "social": return (b.items||[]).length+" ikon sosial";
+    case "image": return b.url?"Gambar terpasang":"Gambar (kosong)";
+    case "video": return t(b.title||b.url||"Video");
+    case "pricelist": case "pricepackage": case "faq": return t(b.title);
+    case "carousel": return (b.items||[]).length+" slide";
+    case "mediatext": return t(b.title);
+    case "music": return t(b.title);
+    case "map": return t(b.query);
+    case "countdown": return t(b.title);
+    case "pagelink": return t(b.title);
+    case "separator": return "Pemisah: "+(b.style||"line");
+    case "html": return "HTML kustom";
+    default: return "";
+  }
+}
 function render(){
   const sel=$("pageSel"); sel.innerHTML=Object.keys(state.pages).map(s=>`<option ${s===state.current?"selected":""}>${s}</option>`).join("");
   const p=page(); if(!p)return;
@@ -336,18 +375,28 @@ function render(){
   $("fMetaPixel").value=p.settings?.metaPixel||"";$("fTiktokPixel").value=p.settings?.tiktokPixel||"";$("fGaId").value=p.settings?.gaId||"";
   const th=$("avatarThumb"); if(p.header?.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
   $("ghRepo").value=state.gh.repo||"kangd14n86/Landinglink-pages";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"https://kangd14n86.github.io/Landinglink-pages/";$("ghToken").value=state.gh.token||"";
-  $("blockList").innerHTML=p.blocks.map(b=>`
+  $("blockList").innerHTML=p.blocks.map(b=>{const open=openBlocks.has(b.id);return `
     <div class="blockitem ${b.visible===false?"hidden-block":""}" data-id="${b.id}">
-      <div class="head"><span class="drag">⠿</span><span class="tag">${b.type}</span><span class="sp" style="flex:1"></span>
+      <div class="head"><span class="drag">⠿</span><span class="tag">${b.type}</span>
+      <span class="bsum" data-act="fold" data-id="${b.id}" style="flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0">${blockSummary(b)}</span>
       <button class="small" data-act="up" data-id="${b.id}" title="Naik">⬆</button>
       <button class="small" data-act="down" data-id="${b.id}" title="Turun">⬇</button>
-      <button class="small" data-act="toggle" data-id="${b.id}">${b.visible===false?"Tampilkan":"Sembunyi"}</button>
-      <button class="small" data-act="dup" data-id="${b.id}">Duplikat</button>
-      <button class="small danger" data-act="del" data-id="${b.id}">Hapus</button></div>
+      <button class="small" data-act="menu" data-id="${b.id}" title="Menu">⋯</button>
+      <span class="foldind">${open?"▾":"▸"}</span></div>
+      <div class="bmenu" hidden>
+        <button class="small" data-act="toggle" data-id="${b.id}">${b.visible===false?"Tampilkan":"Sembunyi"}</button>
+        <button class="small" data-act="dup" data-id="${b.id}">Duplikat</button>
+        <button class="small danger" data-act="del" data-id="${b.id}">Hapus</button>
+      </div>
+      <div class="blockbody" ${open?"":"hidden"}>
       ${blockFields(b)}
+      <div class="row" style="margin-top:10px"><button class="small" data-act="sched" data-id="${b.id}" type="button">⏰ Jadwal${b.schedule?" • aktif":""}</button></div>
+      <div class="schedwrap" ${b.schedule?"":"hidden"}>
       <label>Jadwal tampil (opsional)</label>
       <div class="row schedrow"><span style="flex:1"><label style="margin:0">Dari</label><input type="datetime-local" data-bid="${b.id}" data-key="schedFrom" value="${b.schedule?.from||""}" style="width:100%"></span><span style="flex:1"><label style="margin:0">Sampai</label><input type="datetime-local" data-bid="${b.id}" data-key="schedTo" value="${b.schedule?.to||""}" style="width:100%"></span></div>
-    </div>`).join("");
+      </div>
+      </div>
+    </div>`}).join("");
   bindBlockInputs(); preview();
 }
 function bindBlockInputs(){
@@ -367,8 +416,13 @@ function bindBlockInputs(){
       save(); preview();
     };
   });
-  document.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=(ev)=>{
     const p=page(),i=p.blocks.findIndex(x=>x.id===btn.dataset.id); if(i<0)return;
+    const act=btn.dataset.act, item=btn.closest(".blockitem");
+    if(act==="fold"){const id=btn.dataset.id;const body=item.querySelector(".blockbody");const ind=item.querySelector(".foldind");
+      if(openBlocks.has(id)){openBlocks.delete(id);body.hidden=true;ind.textContent="▸";}else{openBlocks.add(id);body.hidden=false;ind.textContent="▾";}return;}
+    if(act==="menu"){ev.stopPropagation();const m=item.querySelector(".bmenu");const was=m.hidden;document.querySelectorAll(".bmenu").forEach(x=>x.hidden=true);m.hidden=!was;return;}
+    if(act==="sched"){const w=item.querySelector(".schedwrap");w.hidden=!w.hidden;return;}
     if(btn.dataset.act==="del")p.blocks.splice(i,1);
     if(btn.dataset.act==="dup"){const c=structuredClone(p.blocks[i]);c.id=uid();p.blocks.splice(i+1,0,c);}
     if(btn.dataset.act==="toggle")p.blocks[i].visible=p.blocks[i].visible===false?true:false;
@@ -407,8 +461,14 @@ $("pageSel").onchange=e=>{state.current=e.target.value;save();render()};
 $("btnNewPage").onclick=()=>{let s="halaman-"+Math.random().toString(36).slice(2,6);state.pages[s]={slug:s,title:s,theme:{id:"lotus-dark",effect:"",radius:16},header:{avatar:"",name:s,bio:""},footer:"",settings:{lang:"id",trackUrl:""},blocks:[]};state.current=s;save();render()};
 $("btnDelPage").onclick=()=>{if(Object.keys(state.pages).length<=1)return toast("Minimal 1 halaman");delete state.pages[state.current];state.current=Object.keys(state.pages)[0];save();render()};
 $("btnAddBlock").onclick=()=>{const panel=$("addPanel");panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollIntoView({behavior:"smooth",block:"nearest"});};
-function addBlockOfType(type){const nb=blankBlock(type);page().blocks.push(nb);$("addPanel").hidden=true;save();render();setTimeout(()=>{const el=document.querySelector(`.blockitem[data-id="${nb.id}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",1600);}},60);}
+function addBlockOfType(type){const nb=blankBlock(type);page().blocks.push(nb);openBlocks.add(nb.id);$("addPanel").hidden=true;save();render();setTimeout(()=>{const el=document.querySelector(`.blockitem[data-id="${nb.id}"]`);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.outline="2px solid var(--accent)";setTimeout(()=>el.style.outline="",1600);}},60);}
 document.querySelectorAll("[data-addtype]").forEach(btn=>btn.onclick=()=>addBlockOfType(btn.dataset.addtype));
+$("btnOpenAll").onclick=()=>{page().blocks.forEach(b=>openBlocks.add(b.id));render();};
+$("btnCloseAll").onclick=()=>{openBlocks.clear();render();};
+function applyCompact(){const on=localStorage.getItem("lotuslink-compact")==="1";document.body.classList.toggle("compact",on);$("btnCompact").textContent="Mode ringkas: "+(on?"ON":"OFF");}
+$("btnCompact").onclick=()=>{localStorage.setItem("lotuslink-compact",document.body.classList.contains("compact")?"0":"1");applyCompact();};
+applyCompact();
+document.addEventListener("click",e=>{if(!e.target.closest(".bmenu")&&!e.target.closest('[data-act="menu"]'))document.querySelectorAll(".bmenu").forEach(x=>x.hidden=true);});
 $("btnExport").onclick=()=>{
   const p=page(); const blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=p.slug+".json"; a.click();
@@ -522,7 +582,7 @@ $("btnQuickLink").onclick=()=>{
   let url=$("quickUrl").value.trim(); if(!url)return toast("Tempel URL dulu");
   if(!/^(https?:\/\/|mailto:|tel:)/i.test(url))url="https://"+url;
   const title=$("quickTitle").value.trim()||titleFromUrl(url);
-  page().blocks.push({id:uid(),type:"link",title,subtitle:"",url,icon:detectIcon(url),visible:true,schedule:null});
+  const nb={id:uid(),type:"link",title,subtitle:"",url,icon:detectIcon(url),visible:true,schedule:null};page().blocks.push(nb);openBlocks.add(nb.id);
   $("quickUrl").value="";$("quickTitle").value=""; save(); render(); toast("Link ditambahkan ✓");
 };
 $("quickUrl").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnQuickLink").click()});
