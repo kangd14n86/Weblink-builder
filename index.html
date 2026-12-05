@@ -94,7 +94,7 @@ label,.muted,p,code{overflow-wrap:anywhere}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v2.3 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v2.4 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -258,7 +258,7 @@ function render(){
   $("fTheme").value=p.theme?.id||"lotus-dark";$("fEffect").value=p.theme?.effect||"";$("fFooter").value=p.footer||"";
   $("fFooterUrl").value=p.footerUrl||"";$("fFooterShow").checked=p.showFooter!==false;
   const th=$("avatarThumb"); if(p.header?.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
-  $("ghRepo").value=state.gh.repo||"kangd14n86/Landinglink-pages";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"https://kangd14n86.github.io/Landinglink-pages/";
+  $("ghRepo").value=state.gh.repo||"kangd14n86/Landinglink-pages";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"https://kangd14n86.github.io/Landinglink-pages/";$("ghToken").value=state.gh.token||"";
   $("blockList").innerHTML=p.blocks.map(b=>`
     <div class="blockitem ${b.visible===false?"hidden-block":""}" data-id="${b.id}">
       <div class="head"><span class="drag">⠿</span><span class="tag">${b.type}</span><span class="sp" style="flex:1"></span>
@@ -302,7 +302,7 @@ function syncMeta(){
   p.theme={id:$("fTheme").value,effect:$("fEffect").value,radius:16}; p.footer=$("fFooter").value;
   p.footerUrl=$("fFooterUrl").value.trim(); p.showFooter=$("fFooterShow").checked;
   const th=$("avatarThumb"); if(p.header.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
-  state.gh={repo:$("ghRepo").value.trim(),branch:$("ghBranch").value.trim()||"main",pubBase:$("pubBase").value.trim()};
+  state.gh={repo:$("ghRepo").value.trim(),branch:$("ghBranch").value.trim()||"main",token:$("ghToken").value,pubBase:$("pubBase").value.trim()};
   save(); preview();
 }
 ["fSlug","fTitle","fName","fBio","fAvatar","fTheme","fEffect","fFooter","fFooterUrl","fFooterShow","ghRepo","ghBranch","pubBase"].forEach(id=>$(id).addEventListener("input",syncMeta));
