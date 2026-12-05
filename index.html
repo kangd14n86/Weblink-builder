@@ -43,6 +43,8 @@ textarea{min-height:70px}
 #lock .card{width:min(360px,100%);text-align:center}
 .toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-text);padding:10px 16px;border-radius:999px;font-weight:800;display:none;z-index:30;max-width:92vw;text-align:center}
 code{background:var(--bg);padding:2px 6px;border-radius:6px}
+label,.muted,p,code{overflow-wrap:anywhere}
+@media(max-width:560px){.schedrow{flex-direction:column;align-items:stretch}.schedrow input{width:100%}}
 /* Desktop: editor kiri, preview HP nempel kanan */
 @media(min-width:860px){
   main{grid-template-columns:1.15fr .85fr}
@@ -56,7 +58,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
   header{padding:8px 10px;gap:6px}
   header b{font-size:15px}
   header .muted{display:none}
-  header button.small{min-height:36px;padding:6px 9px;font-size:12px}
+  header button.small{min-height:34px;padding:5px 8px;font-size:11px}
   input,select,textarea{padding:9px 10px}
   textarea{min-height:52px}
   label{font-size:11px}
@@ -87,7 +89,7 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.4 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.5 · Vanilla</span>
   <span class="sp"></span>
   <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
   <button id="tabPreview" class="small tabbtn">📱 Preview</button>
@@ -142,8 +144,8 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
       <h3>Block <span class="muted">(seret ⠿ untuk urut)</span></h3>
       <label>⚡ Buat link cepat — tempel URL, judul opsional</label>
       <div class="row">
-        <input id="quickUrl" placeholder="https://…" style="flex:2;min-width:160px">
-        <input id="quickTitle" placeholder="Judul (opsional)" style="flex:1;min-width:120px">
+        <input id="quickUrl" placeholder="https://…" style="flex:2">
+        <input id="quickTitle" placeholder="Judul (opsional)" style="flex:1">
         <button id="btnQuickLink" class="primary small">+ Link</button>
       </div>
       <div class="row" style="margin-top:10px">
@@ -224,7 +226,7 @@ function field(b,key,label,val,area){
   return `<label>${label}</label>${area?`<textarea data-bid="${b.id}" data-key="${key}">${val??""}</textarea>`:`<input data-bid="${b.id}" data-key="${key}" value="${String(val??"").replace(/"/g,"&quot;")}">`}`;
 }
 function blockFields(b){
-  if(b.type==="link")return field(b,"title","Judul",b.title)+field(b,"subtitle","Subjudul",b.subtitle)+field(b,"url","URL",b.url)+field(b,"icon","Ikon (chart/report/hotel/revenue/link/wa/ig/yt/tt/mail/phone/web/file/star/pin)",b.icon)+`<label><input type="checkbox" data-bid="${b.id}" data-key="accent" ${b.accent?"checked":""} style="width:auto"> Tombol aksen (hijau)</label>`;
+  if(b.type==="link"){const icons=["chart","report","hotel","revenue","link","wa","ig","yt","tt","mail","phone","web","file","star","pin"];const opts=icons.map(i=>`<option value="${i}" ${b.icon===i?"selected":""}>${i}</option>`).join("");return field(b,"title","Judul",b.title)+field(b,"subtitle","Subjudul",b.subtitle)+field(b,"url","URL",b.url)+`<label>Ikon</label><select data-bid="${b.id}" data-key="icon">${opts}</select>`+`<label><input type="checkbox" data-bid="${b.id}" data-key="accent" ${b.accent?"checked":""} style="width:auto"> Tombol aksen (hijau)</label>`;}
   if(b.type==="text"||b.type==="heading")return field(b,"text","Teks",b.text,true);
   if(b.type==="image")return field(b,"url","URL gambar",b.url)+`<label>…atau upload gambar</label><input type="file" accept="image/*" data-upload="${b.id}">`+field(b,"alt","Alt",b.alt);
   if(b.type==="video")return field(b,"url","URL YouTube",b.url)+field(b,"title","Judul (opsional)",b.title);
@@ -249,8 +251,8 @@ function render(){
       <button class="small" data-act="dup" data-id="${b.id}">Duplikat</button>
       <button class="small danger" data-act="del" data-id="${b.id}">Hapus</button></div>
       ${blockFields(b)}
-      <label>Jadwal tampil (opsional, kosongkan bila selalu tampil)</label>
-      <div class="row"><input type="datetime-local" data-bid="${b.id}" data-key="schedFrom" value="${b.schedule?.from||""}" style="flex:1"><input type="datetime-local" data-bid="${b.id}" data-key="schedTo" value="${b.schedule?.to||""}" style="flex:1"></div>
+      <label>Jadwal tampil (opsional)</label>
+      <div class="row schedrow"><input type="datetime-local" data-bid="${b.id}" data-key="schedFrom" value="${b.schedule?.from||""}" style="flex:1"><input type="datetime-local" data-bid="${b.id}" data-key="schedTo" value="${b.schedule?.to||""}" style="flex:1"></div>
     </div>`).join("");
   bindBlockInputs(); preview();
 }
