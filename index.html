@@ -44,17 +44,25 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
   aside{position:sticky;top:84px}
   .phone iframe{height:560px}
 }
-/* Android/HP: preview nempel di atas (kecil), editor di bawahnya */
+.tabbtn{display:none}
+/* Android/HP: tab Editor/Preview bergantian, tampilan ringkas */
 @media(max-width:859px){
-  main{padding:12px;gap:12px}
+  main{padding:10px;gap:10px}
+  header{padding:8px 10px;gap:6px}
   header b{font-size:15px}
-  aside{order:-1;position:sticky;top:66px;z-index:4}
+  header .muted{display:none}
+  .tabbtn{display:inline-flex;align-items:center}
+  .tabbtn.active{background:var(--accent);color:var(--accent-text);border-color:transparent}
+  body[data-view="editor"] aside{display:none}
+  body[data-view="preview"] section{display:none}
   aside .card{padding:10px}
-  aside .card h3{margin-bottom:8px}
   aside .muted{display:none}
-  .phone{width:min(320px,100%);border-radius:22px}
-  .phone iframe{height:300px}
-  .card{padding:14px}
+  .phone{width:min(340px,100%);border-radius:22px}
+  .phone iframe{height:min(560px,72dvh)}
+  .card{padding:12px}
+  .card h3{font-size:14px;margin-bottom:8px}
+  label{margin:8px 0 3px}
+  .blockitem{padding:10px;margin:8px 0}
 }
 </style>
 </head>
@@ -70,8 +78,10 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
 </div>
 
 <header>
-  <b>🔗 Lotus Link Builder</b><span class="muted">v1.2 · Vanilla</span>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.3 · Vanilla</span>
   <span class="sp"></span>
+  <button id="tabEditor" class="small tabbtn">✏️ Editor</button>
+  <button id="tabPreview" class="small tabbtn">📱 Preview</button>
   <button id="btnImport" class="small">Impor JSON</button>
   <button id="btnExport" class="small">Ekspor JSON</button>
   <button id="btnPublish" class="small primary">Publish</button>
@@ -94,8 +104,14 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
       <input id="fName">
       <label>Bio header</label>
       <textarea id="fBio"></textarea>
-      <label>URL avatar/logo (kosong = inisial)</label>
-      <input id="fAvatar" placeholder="https://…">
+      <label>Logo / avatar (upload gambar atau URL, kosong = inisial)</label>
+      <div class="row">
+        <img id="avatarThumb" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--surface2);display:none">
+        <button id="btnAvatarUpload" class="small" type="button">⬆ Upload logo</button>
+        <input id="avatarFile" type="file" accept="image/*" hidden>
+      </div>
+      <input id="fAvatar" placeholder="https://… atau hasil upload (data URL)" style="margin-top:8px">
+      <p class="muted">Upload otomatis dikecilkan maks. 256px dan tersimpan di JSON halaman.</p>
       <label>Tema</label>
       <select id="fTheme">
         <option value="lotus-dark-teal">Lotus Dark Teal (efek hujan)</option>
@@ -106,13 +122,22 @@ code{background:var(--bg);padding:2px 6px;border-radius:6px}
       </select>
       <label>Efek latar</label>
       <select id="fEffect"><option value="">Tidak ada</option><option value="rain">Hujan</option></select>
-      <label>Footer</label>
+      <label>Footer (teks bawah halaman)</label>
       <input id="fFooter">
+      <label>Link footer (opsional, footer jadi bisa diklik)</label>
+      <input id="fFooterUrl" placeholder="https://…">
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fFooterShow" checked style="width:auto"> Tampilkan footer</label>
     </div>
 
     <div class="card" style="margin-top:16px">
       <h3>Block <span class="muted">(seret ⠿ untuk urut)</span></h3>
+      <label>⚡ Buat link cepat — tempel URL, judul opsional</label>
       <div class="row">
+        <input id="quickUrl" placeholder="https://…" style="flex:2;min-width:160px">
+        <input id="quickTitle" placeholder="Judul (opsional)" style="flex:1;min-width:120px">
+        <button id="btnQuickLink" class="primary small">+ Link</button>
+      </div>
+      <div class="row" style="margin-top:10px">
         <select id="newBlockType" style="flex:1">
           <option value="link">Tombol Link</option><option value="text">Teks</option>
           <option value="heading">Judul Seksi</option><option value="social">Ikon Sosial</option>
@@ -192,7 +217,7 @@ function field(b,key,label,val,area){
 function blockFields(b){
   if(b.type==="link")return field(b,"title","Judul",b.title)+field(b,"subtitle","Subjudul",b.subtitle)+field(b,"url","URL",b.url)+field(b,"icon","Ikon (chart/report/hotel/revenue/link/wa/ig/yt/tt/mail/phone/web/file/star/pin)",b.icon)+`<label><input type="checkbox" data-bid="${b.id}" data-key="accent" ${b.accent?"checked":""} style="width:auto"> Tombol aksen (hijau)</label>`;
   if(b.type==="text"||b.type==="heading")return field(b,"text","Teks",b.text,true);
-  if(b.type==="image")return field(b,"url","URL gambar",b.url)+field(b,"alt","Alt",b.alt);
+  if(b.type==="image")return field(b,"url","URL gambar",b.url)+`<label>…atau upload gambar</label><input type="file" accept="image/*" data-upload="${b.id}">`+field(b,"alt","Alt",b.alt);
   if(b.type==="video")return field(b,"url","URL YouTube",b.url)+field(b,"title","Judul (opsional)",b.title);
   if(b.type==="map")return field(b,"query","Cari tempat",b.query);
   if(b.type==="countdown")return field(b,"title","Judul",b.title)+field(b,"until","Sampai (YYYY-MM-DDTHH:MM)",b.until);
@@ -205,6 +230,8 @@ function render(){
   const p=page(); if(!p)return;
   $("fSlug").value=p.slug;$("fTitle").value=p.title||"";$("fName").value=p.header?.name||"";$("fBio").value=p.header?.bio||"";$("fAvatar").value=p.header?.avatar||"";
   $("fTheme").value=p.theme?.id||"lotus-dark";$("fEffect").value=p.theme?.effect||"";$("fFooter").value=p.footer||"";
+  $("fFooterUrl").value=p.footerUrl||"";$("fFooterShow").checked=p.showFooter!==false;
+  const th=$("avatarThumb"); if(p.header?.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
   $("ghRepo").value=state.gh.repo||"";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"";
   $("blockList").innerHTML=p.blocks.map(b=>`
     <div class="blockitem ${b.visible===false?"hidden-block":""}" data-id="${b.id}">
@@ -247,10 +274,12 @@ function syncMeta(){
   if(newSlug!==p.slug){state.pages[newSlug]=p;delete state.pages[p.slug];state.current=newSlug;p.slug=newSlug;}
   p.title=$("fTitle").value; p.header={avatar:$("fAvatar").value,name:$("fName").value,bio:$("fBio").value};
   p.theme={id:$("fTheme").value,effect:$("fEffect").value,radius:16}; p.footer=$("fFooter").value;
+  p.footerUrl=$("fFooterUrl").value.trim(); p.showFooter=$("fFooterShow").checked;
+  const th=$("avatarThumb"); if(p.header.avatar){th.src=p.header.avatar;th.style.display="block"}else{th.style.display="none"}
   state.gh={repo:$("ghRepo").value.trim(),branch:$("ghBranch").value.trim()||"main",pubBase:$("pubBase").value.trim()};
   save(); preview();
 }
-["fSlug","fTitle","fName","fBio","fAvatar","fTheme","fEffect","fFooter","ghRepo","ghBranch","pubBase"].forEach(id=>$(id).addEventListener("input",syncMeta));
+["fSlug","fTitle","fName","fBio","fAvatar","fTheme","fEffect","fFooter","fFooterUrl","fFooterShow","ghRepo","ghBranch","pubBase"].forEach(id=>$(id).addEventListener("input",syncMeta));
 $("pageSel").onchange=e=>{state.current=e.target.value;save();render()};
 $("btnNewPage").onclick=()=>{let s="halaman-"+Math.random().toString(36).slice(2,6);state.pages[s]={slug:s,title:s,theme:{id:"lotus-dark",effect:"",radius:16},header:{avatar:"",name:s,bio:""},footer:"",settings:{lang:"id",trackUrl:""},blocks:[]};state.current=s;save();render()};
 $("btnDelPage").onclick=()=>{if(Object.keys(state.pages).length<=1)return toast("Minimal 1 halaman");delete state.pages[state.current];state.current=Object.keys(state.pages)[0];save();render()};
@@ -284,6 +313,51 @@ function preview(){
   const base=($("pubBase").value||"").replace(/\/?$/,"/");
   $("pubUrl").textContent=base?base+"?p="+p.slug:"(isi URL publik dasar di panel Publish)";
 }
+function detectIcon(url){
+  const u=String(url||"").toLowerCase();
+  if(u.includes("wa.me")||u.includes("whatsapp"))return "wa";
+  if(u.includes("instagram"))return "ig";
+  if(u.includes("youtube")||u.includes("youtu.be"))return "yt";
+  if(u.includes("tiktok"))return "tt";
+  if(u.startsWith("mailto:"))return "mail";
+  if(u.startsWith("tel:"))return "phone";
+  if(u.includes("maps")||u.includes("goo.gl/maps"))return "pin";
+  if(u.includes("github"))return "web";
+  if(/\.(pdf|zip|xlsx?|docx?|csv)(\?|$)/.test(u))return "file";
+  return "link";
+}
+function titleFromUrl(url){
+  try{const h=new URL(url).hostname.replace(/^www\./,"");return h.split(".")[0].replace(/[-_]/g," ").replace(/\b\w/g,c=>c.toUpperCase())}catch(e){return "Link"}
+}
+function imageFileToDataUrl(file,maxPx,cb){
+  const img=new Image(); const url=URL.createObjectURL(file);
+  img.onload=()=>{ const s=Math.min(1,maxPx/Math.max(img.width,img.height));
+    const c=document.createElement("canvas"); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    cb(c.toDataURL("image/jpeg",0.85)); };
+  img.onerror=()=>{URL.revokeObjectURL(url);toast("Gambar tidak bisa dibaca")};
+  img.src=url;
+}
+$("btnQuickLink").onclick=()=>{
+  let url=$("quickUrl").value.trim(); if(!url)return toast("Tempel URL dulu");
+  if(!/^(https?:\/\/|mailto:|tel:)/i.test(url))url="https://"+url;
+  const title=$("quickTitle").value.trim()||titleFromUrl(url);
+  page().blocks.push({id:uid(),type:"link",title,subtitle:"",url,icon:detectIcon(url),visible:true,schedule:null});
+  $("quickUrl").value="";$("quickTitle").value=""; save(); render(); toast("Link ditambahkan ✓");
+};
+$("quickUrl").addEventListener("keydown",e=>{if(e.key==="Enter")$("btnQuickLink").click()});
+$("btnAvatarUpload").onclick=()=>$("avatarFile").click();
+$("avatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
+  imageFileToDataUrl(f,256,d=>{$("fAvatar").value=d;syncMeta();toast("Logo terpasang ✓")});};
+document.addEventListener("change",e=>{
+  const up=e.target.closest?.("[data-upload]"); if(!up||!up.files?.[0])return;
+  const b=page().blocks.find(x=>x.id===up.dataset.upload); if(!b)return;
+  imageFileToDataUrl(up.files[0],1080,d=>{b.url=d;save();render();toast("Gambar terpasang ✓")});
+});
+function setView(v){document.body.dataset.view=v;$("tabEditor").classList.toggle("active",v==="editor");$("tabPreview").classList.toggle("active",v==="preview");if(v==="preview")preview()}
+$("tabEditor").onclick=()=>setView("editor");
+$("tabPreview").onclick=()=>setView("preview");
+setView("editor");
 async function initLock(){
   const saved=localStorage.getItem(LS_PIN);
   $("lock").hidden=false;
