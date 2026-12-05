@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotus Link Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<style>
+:root{--bg:#0b1220;--surface:#111c30;--surface2:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#34d399;--accent-text:#052e22;--danger:#fb7185;--radius:14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--surface);padding:12px 16px;display:flex;gap:10px;align-items:center;z-index:5;border-bottom:1px solid rgba(255,255,255,.08)}
+header b{font-size:17px} .sp{flex:1}
+button{background:var(--surface2);color:var(--text);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer;font-family:inherit}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent}
+button.danger{background:transparent;color:var(--danger);border-color:var(--danger)}
+button.small{padding:5px 8px;font-size:12px}
+main{display:grid;grid-template-columns:1fr;gap:16px;padding:16px;max-width:1100px;margin:0 auto}
+@media(min-width:860px){main{grid-template-columns:1.2fr .8fr}}
+.card{background:var(--surface);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);padding:16px}
+.card h3{margin:0 0 12px;font-size:15px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;font-weight:700}
+input,select,textarea{width:100%;background:var(--bg);color:var(--text);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 10px;font-family:inherit;font-size:14px}
+textarea{min-height:70px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.blockitem{background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px;margin:10px 0}
+.blockitem .head{display:flex;gap:8px;align-items:center}
+.drag{cursor:grab;color:var(--muted);font-size:18px}
+.tag{background:var(--surface2);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;text-transform:uppercase}
+.hidden-block{opacity:.45}
+.phone{width:min(360px,100%);margin:0 auto;border:2px solid var(--surface2);border-radius:28px;overflow:hidden;background:#030405;min-height:520px}
+.phone iframe{width:100%;height:520px;border:0;background:#030405}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+#lock .card{width:min(360px,100%);text-align:center}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-text);padding:10px 16px;border-radius:999px;font-weight:800;display:none;z-index:30}
+code{background:var(--bg);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="lock" hidden>
+  <div class="card">
+    <h3>🔒 Lotus Link Builder</h3>
+    <p class="muted" id="lockMsg">Masukkan PIN builder.</p>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+    <div style="height:10px"></div>
+    <button class="primary" id="pinBtn" style="width:100%">Buka</button>
+  </div>
+</div>
+
+<header>
+  <b>🔗 Lotus Link Builder</b><span class="muted">v1.0 · Vanilla</span>
+  <span class="sp"></span>
+  <button id="btnImport" class="small">Impor JSON</button>
+  <button id="btnExport" class="small">Ekspor JSON</button>
+  <button id="btnPublish" class="small primary">Publish</button>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h3>Halaman</h3>
+      <div class="row">
+        <select id="pageSel" style="flex:1"></select>
+        <button id="btnNewPage" class="small">+ Halaman</button>
+        <button id="btnDelPage" class="small danger">Hapus</button>
+      </div>
+      <label>Slug (nama file, huruf kecil & strip)</label>
+      <input id="fSlug">
+      <label>Judul halaman (tab browser)</label>
+      <input id="fTitle">
+      <label>Nama header</label>
+      <input id="fName">
+      <label>Bio header</label>
+      <textarea id="fBio"></textarea>
+      <label>URL avatar/logo (kosong = inisial)</label>
+      <input id="fAvatar" placeholder="https://…">
+      <label>Tema</label>
+      <select id="fTheme">
+        <option value="lotus-dark-teal">Lotus Dark Teal (efek hujan)</option>
+        <option value="lotus-dark">Lotus Dark</option>
+        <option value="amoled">AMOLED</option>
+        <option value="light">Terang</option>
+        <option value="contrast">Kontras Tinggi</option>
+      </select>
+      <label>Efek latar</label>
+      <select id="fEffect"><option value="">Tidak ada</option><option value="rain">Hujan</option></select>
+      <label>Footer</label>
+      <input id="fFooter">
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Block <span class="muted">(seret ⠿ untuk urut)</span></h3>
+      <div class="row">
+        <select id="newBlockType" style="flex:1">
+          <option value="link">Tombol Link</option><option value="text">Teks</option>
+          <option value="heading">Judul Seksi</option><option value="social">Ikon Sosial</option>
+          <option value="image">Gambar</option><option value="video">Video YouTube</option>
+          <option value="pricelist">Daftar Harga</option><option value="faq">FAQ</option>
+          <option value="countdown">Hitung Mundur</option><option value="map">Peta</option>
+          <option value="html">HTML Kustom</option><option value="separator">Garis Pemisah</option>
+        </select>
+        <button id="btnAddBlock" class="primary small">+ Tambah Block</button>
+      </div>
+      <div id="blockList"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Publish ke GitHub</h3>
+      <p class="muted">Cara aman: <b>Ekspor JSON</b> lalu upload file <code>pages/&lt;slug&gt;.json</code> ke repo <code>taplink-pages</code> lewat GHDev/Muse. Cara otomatis (opsional): isi PAT fine-grained (izin Contents write untuk repo itu saja). Token hanya disimpan di browser ini, tidak dikirim ke mana pun selain api.github.com.</p>
+      <label>Owner / Repo (contoh: kangd14n86/taplink-pages)</label>
+      <input id="ghRepo" placeholder="kangd14n86/taplink-pages">
+      <label>Branch</label><input id="ghBranch" value="main">
+      <label>GitHub PAT (opsional)</label><input id="ghToken" type="password" placeholder="github_pat_…">
+      <label>URL publik dasar (untuk QR)</label><input id="pubBase" placeholder="https://kangd14n86.github.io/taplink-pages/">
+      <div class="row" style="margin-top:12px">
+        <button id="btnGhPublish" class="primary small">Publish via GitHub API</button>
+        <button id="btnQr" class="small">Tampilkan QR</button>
+      </div>
+      <div id="qrBox" style="margin-top:12px;text-align:center"></div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h3>Preview HP</h3>
+      <div class="phone"><iframe id="preview" title="preview"></iframe></div>
+      <p class="muted">Preview memakai renderer yang sama dengan halaman publik. URL publik nanti: <code id="pubUrl">—</code></p>
+    </div>
+  </aside>
+</main>
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const LS_KEY="lotuslink-builder-v1", LS_PIN="lotuslink-pin-hash";
+const $=id=>document.getElementById(id);
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
+async function sha256(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function uid(){return "b"+Math.random().toString(36).slice(2,9)}
+const SAMPLE={
+  "lghreport-management":{slug:"lghreport-management",title:"HOTEL MANAGEMENT REPORT",theme:{id:"lotus-dark-teal",effect:"rain",radius:16},header:{avatar:"",name:"HOTEL MANAGEMENT REPORT",bio:"Lotus Garden Hotel"},footer:"Lotus Garden Hotel",settings:{lang:"id",trackUrl:""},blocks:[
+    {id:uid(),type:"link",title:"FORECAST OCC PMS IMPORT TXT",subtitle:"",url:"https://lotus-garden-hotel.github.io/Report/forecast_occ",icon:"chart",visible:true,schedule:null},
+    {id:uid(),type:"link",title:"BANQUET REPORT & ON-HAND",subtitle:"",url:"https://lotus-garden-hotel.github.io/Report/report_bqt",icon:"report",visible:true,schedule:null},
+    {id:uid(),type:"link",title:"HOTEL COMPARISON IMPORT EXCEL",subtitle:"",url:"https://lotus-garden-hotel.github.io/Report/hotel_comparison",icon:"hotel",visible:true,schedule:null},
+    {id:uid(),type:"link",title:"HOTEL REVENUE IMPORT EXCEL",subtitle:"",url:"https://lotus-garden-hotel.github.io/Report/hotel_revenue",icon:"revenue",visible:true,schedule:null},
+    {id:uid(),type:"link",title:"Room Revenue Dashboard",subtitle:"",url:"https://lotus-garden-hotel.github.io/Report/Room%20Revenue%20Dashboard.html",icon:"chart",visible:true,schedule:null}
+  ]}
+};
+let state=JSON.parse(localStorage.getItem(LS_KEY)||"null")||{pages:structuredClone(SAMPLE),current:"lghreport-management",gh:{repo:"",branch:"main",pubBase:""}};
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(state))}
+function page(){return state.pages[state.current]}
+function blankBlock(type){
+  const base={id:uid(),type,visible:true,schedule:null};
+  if(type==="link")return{...base,title:"Judul link",subtitle:"",url:"https://",icon:"link"};
+  if(type==="text"||type==="heading")return{...base,text:"Tulis di sini"};
+  if(type==="social")return{...base,items:[{icon:"wa",label:"WhatsApp",url:"https://wa.me/"}]};
+  if(type==="image")return{...base,url:"https://",alt:""};
+  if(type==="video")return{...base,url:"https://youtube.com/watch?v=",title:""};
+  if(type==="pricelist")return{...base,title:"Daftar Harga",items:[{name:"Layanan",desc:"",price:"Rp0"}]};
+  if(type==="faq")return{...base,title:"FAQ",items:[{q:"Pertanyaan?",a:"Jawaban."}]};
+  if(type==="countdown")return{...base,title:"Promo berakhir",until:new Date(Date.now()+86400000).toISOString().slice(0,16)};
+  if(type==="map")return{...base,query:"Lotus Garden Hotel Kediri"};
+  if(type==="html")return{...base,html:"<p>HTML kustom</p>"};
+  return base;
+}
+function field(b,key,label,val,area){
+  return `<label>${label}</label>${area?`<textarea data-bid="${b.id}" data-key="${key}">${val??""}</textarea>`:`<input data-bid="${b.id}" data-key="${key}" value="${String(val??"").replace(/"/g,"&quot;")}">`}`;
+}
+function blockFields(b){
+  if(b.type==="link")return field(b,"title","Judul",b.title)+field(b,"subtitle","Subjudul",b.subtitle)+field(b,"url","URL",b.url)+field(b,"icon","Ikon (chart/report/hotel/revenue/link/wa/ig/yt/tt/mail/phone/web/file/star/pin)",b.icon)+`<label><input type="checkbox" data-bid="${b.id}" data-key="accent" ${b.accent?"checked":""} style="width:auto"> Tombol aksen (hijau)</label>`;
+  if(b.type==="text"||b.type==="heading")return field(b,"text","Teks",b.text,true);
+  if(b.type==="image")return field(b,"url","URL gambar",b.url)+field(b,"alt","Alt",b.alt);
+  if(b.type==="video")return field(b,"url","URL YouTube",b.url)+field(b,"title","Judul (opsional)",b.title);
+  if(b.type==="map")return field(b,"query","Cari tempat",b.query);
+  if(b.type==="countdown")return field(b,"title","Judul",b.title)+field(b,"until","Sampai (YYYY-MM-DDTHH:MM)",b.until);
+  if(b.type==="html")return field(b,"html","HTML",b.html,true);
+  if(b.type==="social"||b.type==="pricelist"||b.type==="faq")return `<label>Items (JSON)</label><textarea data-bid="${b.id}" data-key="itemsJson">${JSON.stringify(b.items||[],null,1)}</textarea>`+(b.type!=="social"?field(b,"title","Judul seksi",b.title):"");
+  return `<p class="muted">Tidak ada pengaturan.</p>`;
+}
+function render(){
+  const sel=$("pageSel"); sel.innerHTML=Object.keys(state.pages).map(s=>`<option ${s===state.current?"selected":""}>${s}</option>`).join("");
+  const p=page(); if(!p)return;
+  $("fSlug").value=p.slug;$("fTitle").value=p.title||"";$("fName").value=p.header?.name||"";$("fBio").value=p.header?.bio||"";$("fAvatar").value=p.header?.avatar||"";
+  $("fTheme").value=p.theme?.id||"lotus-dark";$("fEffect").value=p.theme?.effect||"";$("fFooter").value=p.footer||"";
+  $("ghRepo").value=state.gh.repo||"";$("ghBranch").value=state.gh.branch||"main";$("pubBase").value=state.gh.pubBase||"";
+  $("blockList").innerHTML=p.blocks.map(b=>`
+    <div class="blockitem ${b.visible===false?"hidden-block":""}" data-id="${b.id}">
+      <div class="head"><span class="drag">⠿</span><span class="tag">${b.type}</span><span class="sp" style="flex:1"></span>
+      <button class="small" data-act="toggle" data-id="${b.id}">${b.visible===false?"Tampilkan":"Sembunyi"}</button>
+      <button class="small" data-act="dup" data-id="${b.id}">Duplikat</button>
+      <button class="small danger" data-act="del" data-id="${b.id}">Hapus</button></div>
+      ${blockFields(b)}
+      <label>Jadwal tampil (opsional, kosongkan bila selalu tampil)</label>
+      <div class="row"><input type="datetime-local" data-bid="${b.id}" data-key="schedFrom" value="${b.schedule?.from||""}" style="flex:1"><input type="datetime-local" data-bid="${b.id}" data-key="schedTo" value="${b.schedule?.to||""}" style="flex:1"></div>
+    </div>`).join("");
+  bindBlockInputs(); preview();
+}
+function bindBlockInputs(){
+  document.querySelectorAll("[data-bid]").forEach(el=>{
+    el.onchange=el.oninput=()=>{
+      const b=page().blocks.find(x=>x.id===el.dataset.bid); if(!b)return;
+      const k=el.dataset.key;
+      if(k==="itemsJson"){try{b.items=JSON.parse(el.value)}catch(e){} }
+      else if(k==="accent")b.accent=el.checked;
+      else if(k==="schedFrom"||k==="schedTo"){b.schedule=b.schedule||{};b.schedule[k==="schedFrom"?"from":"to"]=el.value||null;if(!b.schedule.from&&!b.schedule.to)b.schedule=null;}
+      else b[k]=el.value;
+      save(); preview();
+    };
+  });
+  document.querySelectorAll("[data-act]").forEach(btn=>btn.onclick=()=>{
+    const p=page(),i=p.blocks.findIndex(x=>x.id===btn.dataset.id); if(i<0)return;
+    if(btn.dataset.act==="del")p.blocks.splice(i,1);
+    if(btn.dataset.act==="dup"){const c=structuredClone(p.blocks[i]);c.id=uid();p.blocks.splice(i+1,0,c);}
+    if(btn.dataset.act==="toggle")p.blocks[i].visible=p.blocks[i].visible===false?true:false;
+    save(); render();
+  });
+  if(window.Sortable) Sortable.create($("blockList"),{handle:".drag",animation:150,onEnd:e=>{
+    const p=page(); const [m]=p.blocks.splice(e.oldIndex,1); p.blocks.splice(e.newIndex,0,m); save(); preview();
+  }});
+}
+function syncMeta(){
+  const p=page(); if(!p)return;
+  const newSlug=$("fSlug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g,"-")||p.slug;
+  if(newSlug!==p.slug){state.pages[newSlug]=p;delete state.pages[p.slug];state.current=newSlug;p.slug=newSlug;}
+  p.title=$("fTitle").value; p.header={avatar:$("fAvatar").value,name:$("fName").value,bio:$("fBio").value};
+  p.theme={id:$("fTheme").value,effect:$("fEffect").value,radius:16}; p.footer=$("fFooter").value;
+  state.gh={repo:$("ghRepo").value.trim(),branch:$("ghBranch").value.trim()||"main",pubBase:$("pubBase").value.trim()};
+  save(); preview();
+}
+["fSlug","fTitle","fName","fBio","fAvatar","fTheme","fEffect","fFooter","ghRepo","ghBranch","pubBase"].forEach(id=>$(id).addEventListener("input",syncMeta));
+$("pageSel").onchange=e=>{state.current=e.target.value;save();render()};
+$("btnNewPage").onclick=()=>{let s="halaman-"+Math.random().toString(36).slice(2,6);state.pages[s]={slug:s,title:s,theme:{id:"lotus-dark",effect:"",radius:16},header:{avatar:"",name:s,bio:""},footer:"",settings:{lang:"id",trackUrl:""},blocks:[]};state.current=s;save();render()};
+$("btnDelPage").onclick=()=>{if(Object.keys(state.pages).length<=1)return toast("Minimal 1 halaman");delete state.pages[state.current];state.current=Object.keys(state.pages)[0];save();render()};
+$("btnAddBlock").onclick=()=>{page().blocks.push(blankBlock($("newBlockType").value));save();render()};
+$("btnExport").onclick=()=>{
+  const p=page(); const blob=new Blob([JSON.stringify(p,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=p.slug+".json"; a.click();
+  navigator.clipboard?.writeText(JSON.stringify(p,null,2)); toast("JSON diekspor + disalin");
+};
+$("btnImport").onclick=()=>$("fileImport").click();
+$("fileImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=JSON.parse(await f.text());state.pages[p.slug]=p;state.current=p.slug;save();render();toast("Impor berhasil")}catch(err){toast("JSON tidak valid")}};
+$("btnPublish").onclick=()=>{syncMeta();$("btnExport").click();toast("File JSON siap diupload ke repo taplink-pages/pages/")};
+$("btnQr").onclick=()=>{
+  const base=($("pubBase").value||"").replace(/\/?$/,"/"); const url=base?base+"?p="+page().slug:location.href;
+  $("qrBox").innerHTML=`<img alt="QR" width="180" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(url)}"><div class="muted">${url}</div>`;
+};
+$("btnGhPublish").onclick=async()=>{
+  syncMeta(); const token=$("ghToken").value.trim(), repo=state.gh.repo, branch=state.gh.branch, p=page();
+  if(!token||!repo.includes("/"))return toast("Isi repo + PAT dulu");
+  const path=`pages/${p.slug}.json`, api=`https://api.github.com/repos/${repo}/contents/${path}`;
+  const headers={Authorization:"Bearer "+token,Accept:"application/vnd.github+json"};
+  let sha; const cur=await fetch(api+"?ref="+branch,{headers}); if(cur.ok)sha=(await cur.json()).sha;
+  const content=btoa(unescape(encodeURIComponent(JSON.stringify(p,null,2))));
+  const res=await fetch(api,{method:"PUT",headers,body:JSON.stringify({message:"publish "+p.slug,content,branch,...(sha?{sha}:{})})});
+  toast(res.ok?"Publish berhasil ✓":"Publish gagal: "+res.status);
+};
+const RENDERER=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui;background:#030405;color:#fff}.w{max-width:480px;margin:0 auto;padding:24px 16px}.h{text-align:center}.btn{display:block;background:#111c30;color:#fff;text-decoration:none;padding:14px;border-radius:16px;margin:10px 0;font-weight:700}.muted{color:#94a3b8}</style></head><body><div class="w" id="a"></div><script>const PAGE=__PAGE__;document.getElementById("a").innerHTML='<div class="h"><h2>'+(PAGE.header.name||PAGE.title)+'</h2><p class="muted">'+(PAGE.header.bio||"")+'</p></div>'+PAGE.blocks.filter(b=>b.visible!==false).map(b=>b.type==="link"?'<a class="btn" href="'+b.url+'">'+b.title+'</a>':b.type==="text"?'<p>'+b.text+'</p>':b.type==="heading"?'<h3>'+b.text+'</h3>':"").join("");<\/script></body></html>`;
+function preview(){
+  const p=page(); if(!p)return;
+  $("preview").srcdoc=RENDERER.replace("__PAGE__",JSON.stringify(p));
+  const base=($("pubBase").value||"").replace(/\/?$/,"/");
+  $("pubUrl").textContent=base?base+"?p="+p.slug:"(isi URL publik dasar di panel Publish)";
+}
+async function initLock(){
+  const saved=localStorage.getItem(LS_PIN);
+  $("lock").hidden=false;
+  $("lockMsg").textContent=saved?"Masukkan PIN builder.":"Pertama kali: buat PIN builder (min. 4 angka). PIN disimpan sebagai hash di browser ini saja.";
+  $("pinBtn").onclick=async()=>{
+    const pin=$("pinInput").value.trim(); if(pin.length<4)return toast("PIN min. 4 angka");
+    const h=await sha256(pin);
+    if(!saved){localStorage.setItem(LS_PIN,h);$("lock").hidden=true;render();toast("PIN dibuat ✓")}
+    else if(h===saved){$("lock").hidden=true;render()}
+    else toast("PIN salah");
+  };
+  $("pinInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinBtn").click()});
+}
+initLock();
+</script>
+</body>
+</html>
